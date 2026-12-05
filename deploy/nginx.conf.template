@@ -25,6 +25,8 @@ server {
     location ~ ^/(api/|sanctum/|up$) { try_files $uri /index.php?$query_string; }
     location = /index.php {
         include fastcgi_params;
+        fastcgi_param HTTPS on;
+        fastcgi_param HTTP_X_FORWARDED_PROTO https;
         fastcgi_param SCRIPT_FILENAME /srv/join-meeting/backend/public/index.php;
         fastcgi_param DOCUMENT_ROOT /srv/join-meeting/backend/public;
         fastcgi_pass unix:/run/php/php8.4-fpm.sock;
