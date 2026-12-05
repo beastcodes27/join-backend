@@ -13,7 +13,7 @@ class FirebaseIdentityVerifier implements IdentityVerifier
 
     public function verify(string $token): array
     {
-        if (app()->environment('local') && config('meeting.firebase_local_token_lookup')) {
+        if (config('meeting.firebase_web_lookup') || (app()->environment('local') && config('meeting.firebase_local_token_lookup'))) {
             return $this->tokenLookup->verify($token);
         }
 

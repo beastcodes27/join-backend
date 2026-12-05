@@ -15,4 +15,5 @@ return [
     'firebase_project' => env('FIREBASE_PROJECT_ID'),
     'firebase_web_api_key' => env('FIREBASE_WEB_API_KEY'),
     'firebase_local_token_lookup' => env('FIREBASE_LOCAL_TOKEN_LOOKUP', false),
+    'firebase_web_lookup' => env('FIREBASE_WEB_LOOKUP', false),
 ];
