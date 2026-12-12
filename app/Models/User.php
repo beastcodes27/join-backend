@@ -14,7 +14,7 @@ class User extends Authenticatable
 
     protected $attributes = ['status' => 'active'];
 
-    protected $fillable = ['firebase_uid', 'name', 'email', 'avatar', 'status'];
+    protected $fillable = ['firebase_uid', 'name', 'username', 'email', 'email_verified_at', 'password', 'avatar', 'status'];
 
     protected $hidden = ['password', 'remember_token', 'firebase_uid'];
 

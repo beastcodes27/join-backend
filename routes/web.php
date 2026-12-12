@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => response()->json(['service' => 'Join Meeting API', 'company' => 'DevTZ']));
 Route::prefix('api/v1')->middleware('throttle:api')->group(function () {
+    Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:auth');
+    Route::post('auth/login', [AuthController::class, 'passwordLogin'])->middleware('throttle:auth');
     Route::post('auth/firebase', [AuthController::class, 'login'])->middleware('throttle:auth');
     Route::middleware(['auth:sanctum', ActiveAccount::class])->group(function () {
         Route::get('auth/me', [AuthController::class, 'me']);
