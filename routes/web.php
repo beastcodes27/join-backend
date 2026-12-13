@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\MeetingController;
@@ -15,6 +16,11 @@ Route::prefix('api/v1')->middleware('throttle:api')->group(function () {
     Route::middleware(['auth:sanctum', ActiveAccount::class])->group(function () {
         Route::get('auth/me', [AuthController::class, 'me']);
         Route::post('auth/logout', [AuthController::class, 'logout']);
+    });
+    Route::prefix('admin')->middleware(['auth:sanctum', ActiveAccount::class, 'admin'])->group(function () {
+        Route::get('meetings', [AdminController::class, 'meetings']);
+        Route::get('meetings/{meeting}/records', [AdminController::class, 'records']);
+        Route::get('users', [AdminController::class, 'users']);
     });
 });
 
