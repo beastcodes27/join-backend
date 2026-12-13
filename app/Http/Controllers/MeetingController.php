@@ -32,6 +32,7 @@ class MeetingController extends Controller
             $duration = $request->validated('duration_minutes', config('meeting.max_minutes'));
             $meeting = Meeting::create(['uuid' => (string) Str::uuid(), 'host_id' => $request->user()->id, 'meeting_code' => bin2hex(random_bytes(16)),
                 'title' => $request->validated('title'), 'max_participants' => $request->validated('max_participants', config('meeting.max_participants')),
+                'access_mode' => $request->validated('access_mode', 'approval'),
                 'status' => $scheduled ? 'scheduled' : 'created', 'scheduled_at' => $scheduled, 'timezone' => $request->validated('timezone', 'UTC'),
                 'duration_minutes' => $duration, 'expires_at' => ($scheduled ? $scheduled->copy() : now())->addMinutes($duration)]);
             if ($scheduled) {
@@ -60,9 +61,12 @@ class MeetingController extends Controller
         return DB::transaction(function () use ($request, $meeting, $data) {
             $meeting = Meeting::whereKey($meeting->id)->lockForUpdate()->firstOrFail();
             $this->access->assertOpen($meeting);
-            abort_if($meeting->locked && ! $this->access->isHost($request, $meeting), 423, 'The host has locked this meeting.');
+            $isHost = $this->access->isHost($request, $meeting);
+            abort_if($meeting->locked && ! $isHost, 423, 'The host has locked this meeting.');
+            abort_if($meeting->access_mode === 'signed_in' && ! $isHost && ! $request->user(), 403, 'This meeting is limited to signed-in accounts. Sign in to request access.');
             $identity = $this->access->identity($request);
-            $admission = $meeting->admissions()->firstOrCreate(['participant_identifier' => $identity], ['display_name' => $data['display_name'], 'status' => $this->access->isHost($request, $meeting) ? 'approved' : 'pending']);
+            $autoApproved = $isHost || $meeting->access_mode === 'open' || ($meeting->access_mode === 'signed_in' && $request->user());
+            $admission = $meeting->admissions()->firstOrCreate(['participant_identifier' => $identity], ['display_name' => $data['display_name'], 'status' => $autoApproved ? 'approved' : 'pending']);
 
             return response()->json(['admission' => $admission->only(['id', 'display_name', 'status'])]);
         });
@@ -78,8 +82,12 @@ class MeetingController extends Controller
             $identity = $this->access->identity($request);
             $isHost = $this->access->isHost($request, $meeting);
             abort_if($meeting->locked && ! $isHost, 423, 'The host has locked this meeting.');
+            abort_if($meeting->access_mode === 'signed_in' && ! $isHost && ! $request->user(), 403, 'This meeting is limited to signed-in accounts. Sign in to join.');
             $admission = $meeting->admissions()->where('participant_identifier', $identity)->first();
-            abort_unless($isHost || $admission?->status === 'approved', 403, 'Ask the host to admit you before joining.');
+            $allowed = $isHost
+                || $admission?->status === 'approved'
+                || ($admission?->status !== 'rejected' && ($meeting->access_mode === 'open' || ($meeting->access_mode === 'signed_in' && $request->user())));
+            abort_unless($allowed, 403, 'Ask the host to admit you before joining.');
             $participant = $meeting->participants()->where('identity', $identity)->first();
             abort_if($participant?->removed_at, 403, 'You were removed from this meeting.');
             $reserved = $meeting->participants()->where('identity', '!=', $identity)->whereNull('removed_at')->where(function ($q) {

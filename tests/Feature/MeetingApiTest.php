@@ -66,6 +66,38 @@ class MeetingApiTest extends TestCase
         $this->host()->postJson('/api/v1/meetings', ['title' => '', 'max_participants' => 1000])->assertUnprocessable()->assertJsonValidationErrors(['title', 'max_participants']);
     }
 
+    public function test_meeting_creation_persists_access_mode_and_rejects_unknown_modes(): void
+    {
+        $this->host()->postJson('/api/v1/meetings', ['title' => 'Open room', 'access_mode' => 'open'])->assertCreated()->assertJsonPath('meeting.access_mode', 'open');
+        $this->assertDatabaseHas('meetings', ['title' => 'Open room', 'access_mode' => 'open']);
+        $this->postJson('/api/v1/meetings', ['title' => 'Bad room', 'access_mode' => 'anyone'])->assertUnprocessable()->assertJsonValidationErrors('access_mode');
+        $this->postJson('/api/v1/meetings', ['title' => 'Default room'])->assertCreated()->assertJsonPath('meeting.access_mode', 'approval');
+    }
+
+    public function test_open_meetings_admit_guests_immediately(): void
+    {
+        $m = $this->meeting(['access_mode' => 'open']);
+        $this->postJson($this->path($m, 'admission-request'), ['display_name' => 'Guest'])->assertOk()->assertJsonPath('admission.status', 'approved');
+        $this->postJson($this->path($m, 'join'), ['display_name' => 'Guest'])->assertOk();
+        $this->assertDatabaseHas('meeting_participants', ['meeting_id' => $m->id, 'role' => 'participant']);
+    }
+
+    public function test_signed_in_only_meetings_reject_guests(): void
+    {
+        $m = $this->meeting(['access_mode' => 'signed_in']);
+        $this->postJson($this->path($m, 'admission-request'), ['display_name' => 'Guest'])->assertForbidden()->assertJsonPath('message', 'This meeting is limited to signed-in accounts. Sign in to request access.');
+        $this->postJson($this->path($m, 'join'), ['display_name' => 'Guest'])->assertForbidden();
+    }
+
+    public function test_signed_in_only_meetings_admit_authenticated_users_without_host_approval(): void
+    {
+        $m = $this->meeting(['access_mode' => 'signed_in']);
+        $user = User::factory()->create();
+        $this->actingAs($user)->withSession(['authenticated_at' => time()]);
+        $this->postJson($this->path($m, 'admission-request'), ['display_name' => 'Member'])->assertOk()->assertJsonPath('admission.status', 'approved');
+        $this->postJson($this->path($m, 'join'), ['display_name' => 'Member'])->assertOk()->assertJsonPath('identity', 'user:'.$user->id);
+    }
+
     public function test_invalid_meeting_returns_not_found(): void
     {
         $this->getJson('/api/v1/meetings/invalid')->assertNotFound();
