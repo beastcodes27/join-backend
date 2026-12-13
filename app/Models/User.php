@@ -12,11 +12,16 @@ class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable;
 
-    protected $attributes = ['status' => 'active'];
+    protected $attributes = ['status' => 'active', 'is_admin' => false];
 
-    protected $fillable = ['firebase_uid', 'name', 'username', 'email', 'email_verified_at', 'password', 'avatar', 'status'];
+    protected $fillable = ['firebase_uid', 'name', 'username', 'email', 'email_verified_at', 'password', 'avatar', 'status', 'is_admin'];
 
     protected $hidden = ['password', 'remember_token', 'firebase_uid'];
+
+    protected function casts(): array
+    {
+        return ['is_admin' => 'boolean'];
+    }
 
     public function meetings(): HasMany
     {
