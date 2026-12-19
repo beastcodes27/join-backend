@@ -28,7 +28,7 @@ First GET `/sanctum/csrf-cookie`. Send credentials on all API requests, and send
 
 The meeting path uses the random 7-character code (lowercase letters and digits without 0/o/1/l/i; meetings created earlier keep their 32-character hex code), not the numeric database ID. UUID identifies the internal LiveKit room. Never accept `user_id`, `host_id`, `role`, or guest identity from client input.
 
-Join and admission requests share limits of 30/min/session and 300/min/IP; general browser API traffic is limited to 120/min/user or guest session and 600/min/IP. Admission polling uses 3 seconds. The webhook limit is 1200/min/IP. These defaults are conservative for private beta; test guests behind shared NAT before adjusting them. Cookie-authenticated API mutations all use the Laravel web middleware; webhook alone uses the API middleware.
+Join and admission requests share limits of 30/min/session and 3000/min/IP (`MEETING_JOIN_IP_PER_MINUTE`); general browser API traffic is limited to 120/min/user or guest session and 3000/min/IP (`MEETING_API_IP_PER_MINUTE`). The IP ceilings are sized for a 100-person room behind one NAT: everyone in a call polls metadata every 5 seconds and waiting guests poll admission every 3 seconds. The webhook limit is 1200/min/IP. Cookie-authenticated API mutations all use the Laravel web middleware; webhook alone uses the API middleware.
 
 ## Example flow
 

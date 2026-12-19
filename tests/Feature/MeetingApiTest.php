@@ -277,6 +277,17 @@ class MeetingApiTest extends TestCase
         $this->postJson($this->path($m, 'join'), ['display_name' => 'Guest'])->assertStatus(429);
     }
 
+    public function test_per_ip_limits_come_from_configuration(): void
+    {
+        $this->assertSame(3000, config('meeting.api_ip_per_minute'));
+        $this->assertSame(3000, config('meeting.join_ip_per_minute'));
+        $m = $this->meeting();
+        config(['meeting.api_ip_per_minute' => 2]);
+        $this->getJson('/api/v1/meetings/'.$m->meeting_code)->assertOk();
+        $this->getJson('/api/v1/meetings/'.$m->meeting_code)->assertOk();
+        $this->getJson('/api/v1/meetings/'.$m->meeting_code)->assertStatus(429);
+    }
+
     public function test_verified_identity_creates_user_and_synchronizes_profile(): void
     {
         $profile = ['firebase_uid' => bin2hex(random_bytes(16)), 'email' => 'verified@example.test', 'name' => 'Verified user', 'avatar' => null];

@@ -7,6 +7,10 @@ return [
     'max_participants' => (int) env('MEETING_MAX_PARTICIPANTS', 12),
     'max_minutes' => (int) env('MEETING_MAX_MINUTES', 60),
     'token_ttl' => 60,
+    // Per-IP ceilings. Everyone behind one office or school NAT shares them, and each person in a call
+    // polls meeting status every 5 s (guests waiting for admission every 3 s), so size them for full rooms.
+    'api_ip_per_minute' => (int) env('MEETING_API_IP_PER_MINUTE', 3000),
+    'join_ip_per_minute' => (int) env('MEETING_JOIN_IP_PER_MINUTE', 3000),
     'livekit_url' => env('LIVEKIT_URL', 'ws://localhost:7880'),
     'livekit_http_url' => env('LIVEKIT_HTTP_URL', 'http://localhost:7880'),
     'livekit_key' => env('LIVEKIT_API_KEY'),
