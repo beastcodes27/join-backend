@@ -24,6 +24,7 @@ First GET `/sanctum/csrf-cookie`. Send credentials on all API requests, and send
 | POST | `/meetings/{code}/remove` | Host + CSRF | `{identity}` → disconnect and revoke admission for this identity |
 | POST | `/meetings/{code}/access` | Host + CSRF | `{locked: boolean}` → lock/unlock new joining |
 | POST | `/meetings/{code}/end` | Host + CSRF | Tombstone meeting, delete LiveKit room, block future tokens. 503 means closure persisted but disconnect retry is pending |
+| POST | `/meetings/{code}/reopen` | Host + CSRF, 20/hour/user | Reopens an ended or expired meeting under the same code with a fresh duration window and a new LiveKit room; unlocked, instant (scheduling cleared). Earlier approvals and pending requests are cleared; rejections and removals persist. 409 if still open |
 | POST | `/livekit/webhook` | Signed LiveKit server only | Raw `application/webhook+json` body, JWT in Authorization. Exempt from browser sessions/CSRF. Signature and body hash verified by SDK; unique event IDs deduplicate |
 
 The meeting path uses the random 7-character code (lowercase letters and digits without 0/o/1/l/i; meetings created earlier keep their 32-character hex code), not the numeric database ID. UUID identifies the internal LiveKit room. Never accept `user_id`, `host_id`, `role`, or guest identity from client input.

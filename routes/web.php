@@ -38,6 +38,7 @@ Route::prefix('api/v1/meetings')->middleware([ActiveAccount::class, 'throttle:ap
         foreach (['admit', 'reject', 'remove', 'end', 'access'] as $action) {
             Route::post('{meeting}/'.$action, [MeetingController::class, $action]);
         }
+        Route::post('{meeting}/reopen', [MeetingController::class, 'reopen'])->middleware('throttle:create');
     });
 });
 

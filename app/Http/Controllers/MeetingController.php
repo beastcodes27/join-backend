@@ -177,6 +177,28 @@ class MeetingController extends Controller
         return response()->json(['message' => 'You left the meeting.']);
     }
 
+    public function reopen(Request $request, Meeting $meeting): JsonResponse
+    {
+        Gate::authorize('manage', $meeting);
+
+        $meeting = DB::transaction(function () use ($request, $meeting) {
+            $meeting = Meeting::whereKey($meeting->id)->lockForUpdate()->firstOrFail();
+            abort_unless($meeting->status === 'ended' || $meeting->expires_at->isPast(), 409, 'This meeting is still open.');
+            $duration = min($meeting->duration_minutes ?: config('meeting.max_minutes'), config('meeting.max_minutes'));
+            // A new LiveKit room name keeps any lingering media session from the previous run separate.
+            $meeting->update(['uuid' => (string) Str::uuid(), 'status' => 'created', 'locked' => false, 'livekit_sid' => null, 'started_at' => null, 'ended_at' => null,
+                'scheduled_at' => null, 'duration_minutes' => $duration, 'expires_at' => now()->addMinutes($duration)]);
+            // Earlier approvals do not carry over; rejected guests and removed participants stay blocked.
+            $meeting->admissions()->whereIn('status', ['pending', 'approved'])->delete();
+            $meeting->participants()->whereNull('removed_at')->update(['left_at' => now(), 'lease_until' => null]);
+            $meeting->events()->create(['event_type' => 'meeting.reopened', 'payload' => ['actor' => $request->user()->id]]);
+
+            return $meeting;
+        });
+
+        return response()->json(['meeting' => $this->access->metadata($request, $meeting->load('host'))]);
+    }
+
     public function end(Request $request, Meeting $meeting): JsonResponse
     {
         Gate::authorize('manage', $meeting);
