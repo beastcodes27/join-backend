@@ -69,6 +69,11 @@ class AuthController extends Controller
         $request->session()->put('authenticated_at', time());
     }
 
+    public function csrf(Request $request): JsonResponse
+    {
+        return response()->json(['csrf_token' => $request->session()->token()]);
+    }
+
     public function me(Request $request): JsonResponse
     {
         return response()->json(['user' => $request->user()]);

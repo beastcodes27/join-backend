@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => response()->json(['service' => 'Join Meeting API', 'company' => 'DevTZ']));
 Route::prefix('api/v1')->middleware('throttle:api')->group(function () {
+    // Native clients cannot read the XSRF-TOKEN cookie; CORS keeps browsers on other origins from reading this response.
+    Route::get('auth/csrf', [AuthController::class, 'csrf']);
     Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:auth');
     Route::post('auth/login', [AuthController::class, 'passwordLogin'])->middleware('throttle:auth');
     Route::post('auth/firebase', [AuthController::class, 'login'])->middleware('throttle:auth');
