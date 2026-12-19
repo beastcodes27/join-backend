@@ -30,7 +30,7 @@ class MeetingController extends Controller
         $meeting = DB::transaction(function () use ($request) {
             $scheduled = $request->validated('scheduled_at') ? Carbon::parse($request->validated('scheduled_at'))->utc() : null;
             $duration = $request->validated('duration_minutes', config('meeting.max_minutes'));
-            $meeting = Meeting::create(['uuid' => (string) Str::uuid(), 'host_id' => $request->user()->id, 'meeting_code' => bin2hex(random_bytes(16)),
+            $meeting = Meeting::create(['uuid' => (string) Str::uuid(), 'host_id' => $request->user()->id, 'meeting_code' => Meeting::generateCode(),
                 'title' => $request->validated('title'), 'max_participants' => $request->validated('max_participants', config('meeting.max_participants')),
                 'access_mode' => $request->validated('access_mode', 'approval'),
                 'status' => $scheduled ? 'scheduled' : 'created', 'scheduled_at' => $scheduled, 'timezone' => $request->validated('timezone', 'UTC'),

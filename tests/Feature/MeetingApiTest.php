@@ -52,11 +52,28 @@ class MeetingApiTest extends TestCase
         $this->postJson('/api/v1/meetings', ['title' => 'Meeting'])->assertUnauthorized();
     }
 
+    public function test_meetings_created_before_short_codes_still_resolve(): void
+    {
+        $legacy = bin2hex(random_bytes(16));
+        $this->host()->postJson('/api/v1/meetings', ['title' => 'Legacy'])->assertCreated();
+        Meeting::firstOrFail()->update(['meeting_code' => $legacy]);
+
+        $this->getJson('/api/v1/meetings/'.$legacy)->assertOk()->assertJsonPath('meeting.meeting_code', $legacy);
+    }
+
+    public function test_generated_codes_are_unique_and_use_the_unambiguous_alphabet(): void
+    {
+        $codes = collect(range(1, 500))->map(fn () => Meeting::generateCode());
+
+        $this->assertCount(500, $codes->unique());
+        $codes->each(fn ($code) => $this->assertMatchesRegularExpression('/^[a-hjkmnp-z2-9]{7}$/', $code));
+    }
+
     public function test_host_can_create_and_list_secure_meeting_links(): void
     {
         $response = $this->host()->postJson('/api/v1/meetings', ['title' => 'Team sync'])->assertCreated()->assertJsonPath('meeting.is_host', true);
         $code = $response->json('meeting.meeting_code');
-        $this->assertMatchesRegularExpression('/^[a-f0-9]{32}$/', $code);
+        $this->assertMatchesRegularExpression('/^[a-hjkmnp-z2-9]{7}$/', $code);
         $this->assertDatabaseHas('meetings', ['meeting_code' => $code, 'host_id' => $this->host->id]);
         $this->getJson('/api/v1/meetings')->assertOk()->assertJsonCount(1, 'meetings');
     }

@@ -26,7 +26,7 @@ First GET `/sanctum/csrf-cookie`. Send credentials on all API requests, and send
 | POST | `/meetings/{code}/end` | Host + CSRF | Tombstone meeting, delete LiveKit room, block future tokens. 503 means closure persisted but disconnect retry is pending |
 | POST | `/livekit/webhook` | Signed LiveKit server only | Raw `application/webhook+json` body, JWT in Authorization. Exempt from browser sessions/CSRF. Signature and body hash verified by SDK; unique event IDs deduplicate |
 
-The meeting path uses the non-guessable 32-character hex code, not the numeric database ID. UUID identifies the internal LiveKit room. Never accept `user_id`, `host_id`, `role`, or guest identity from client input.
+The meeting path uses the random 7-character code (lowercase letters and digits without 0/o/1/l/i; meetings created earlier keep their 32-character hex code), not the numeric database ID. UUID identifies the internal LiveKit room. Never accept `user_id`, `host_id`, `role`, or guest identity from client input.
 
 Join and admission requests share limits of 30/min/session and 300/min/IP; general browser API traffic is limited to 120/min/user or guest session and 600/min/IP. Admission polling uses 3 seconds. The webhook limit is 1200/min/IP. These defaults are conservative for private beta; test guests behind shared NAT before adjusting them. Cookie-authenticated API mutations all use the Laravel web middleware; webhook alone uses the API middleware.
 

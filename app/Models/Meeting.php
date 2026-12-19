@@ -8,7 +8,28 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Meeting extends Model
 {
+    /** Lowercase letters and digits without look-alikes (0/o, 1/l/i), so codes can be read aloud and typed. */
+    public const CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+    public const CODE_LENGTH = 7;
+
     protected $guarded = ['id'];
+
+    /**
+     * 31^7 ≈ 2.75e10 codes. Lookups are rate limited and non-open meetings still need host approval.
+     * Meetings created before short codes keep their 32-character hex codes, which still resolve.
+     */
+    public static function generateCode(): string
+    {
+        do {
+            $code = '';
+            for ($i = 0; $i < self::CODE_LENGTH; $i++) {
+                $code .= self::CODE_ALPHABET[random_int(0, strlen(self::CODE_ALPHABET) - 1)];
+            }
+        } while (self::where('meeting_code', $code)->exists());
+
+        return $code;
+    }
 
     protected $hidden = ['id'];
 
