@@ -8,6 +8,7 @@ First GET `/sanctum/csrf-cookie`. Send credentials on all API requests, and send
 
 | Method | Endpoint | Who | Request / response |
 |---|---|---|---|
+| GET | `/auth/csrf` | Public | `{csrf_token}` for native clients that cannot read the `XSRF-TOKEN` cookie; send it as `X-CSRF-TOKEN`. CORS keeps other browser origins from reading it. The token rotates on sign-in and logout |
 | POST | `/auth/firebase` | Public + CSRF, 10/min/IP | `{id_token}` from Firebase Google sign-in → `{user}` and regenerated session; Admin verification in production, opt-in Google REST verification locally |
 | GET | `/auth/me` | Active authenticated session | `{user}` |
 | POST | `/auth/logout` | Active authenticated session + CSRF | Invalidates session; 204 |
