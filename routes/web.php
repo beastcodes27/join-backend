@@ -12,9 +12,13 @@ Route::get('/', fn () => response()->json(['service' => 'Join Meeting API', 'com
 Route::prefix('api/v1')->middleware('throttle:api')->group(function () {
     // Native clients cannot read the XSRF-TOKEN cookie; CORS keeps browsers on other origins from reading this response.
     Route::get('auth/csrf', [AuthController::class, 'csrf']);
-    Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:auth');
-    Route::post('auth/login', [AuthController::class, 'passwordLogin'])->middleware('throttle:auth');
     Route::post('auth/firebase', [AuthController::class, 'login'])->middleware('throttle:auth');
+    // Sign-in is Google only: the web posts the Google Identity Services credential, and the app runs
+    // the authorization-code flow in a browser sheet, then redeems a one-time code with its PKCE verifier.
+    Route::post('auth/google', [AuthController::class, 'google'])->middleware('throttle:auth');
+    Route::get('auth/google/start', [AuthController::class, 'googleStart'])->middleware('throttle:auth');
+    Route::get('auth/google/callback', [AuthController::class, 'googleCallback'])->middleware('throttle:auth');
+    Route::post('auth/google/redeem', [AuthController::class, 'googleRedeem'])->middleware('throttle:auth');
     Route::middleware(['auth:sanctum', ActiveAccount::class])->group(function () {
         Route::get('auth/me', [AuthController::class, 'me']);
         Route::post('auth/logout', [AuthController::class, 'logout']);

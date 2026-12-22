@@ -10,6 +10,10 @@ First GET `/sanctum/csrf-cookie`. Send credentials on all API requests, and send
 |---|---|---|---|
 | GET | `/auth/csrf` | Public | `{csrf_token}` for native clients that cannot read the `XSRF-TOKEN` cookie; send it as `X-CSRF-TOKEN`. CORS keeps other browser origins from reading it. The token rotates on sign-in and logout |
 | POST | `/auth/firebase` | Public + CSRF, 10/min/IP | `{id_token}` from Firebase Google sign-in → `{user}` and regenerated session; Admin verification in production, opt-in Google REST verification locally |
+| POST | `/auth/google` | Public + CSRF, 10/min/IP | `{credential}` from Google Identity Services (button or One Tap) → `{user}` and regenerated session. Exchanged for the Firebase identity, so accounts keep their Firebase UID; an older password account with the same Google-verified email is claimed once |
+| GET | `/auth/google/start` | Public, 10/min/IP | App sign-in, opened in a browser sheet: `?code_challenge=` (S256, 43 chars) `&redirect_uri=` (must start with a `GOOGLE_APP_REDIRECTS` prefix) → redirect to Google |
+| GET | `/auth/google/callback` | Google redirect | Resolves the account, then redirects to the app's `redirect_uri` with `?code=` (one-time, 2 min) or `?error=cancelled\|failed\|unavailable` |
+| POST | `/auth/google/redeem` | Public + CSRF, 10/min/IP | `{code, code_verifier}` → `{user}` and regenerated session |
 | GET | `/auth/me` | Active authenticated session | `{user}` |
 | POST | `/auth/logout` | Active authenticated session + CSRF | Invalidates session; 204 |
 | POST | `/meetings` | Active authenticated user + CSRF, 20/hour/user | `{title, max_participants?}` → 201 `{meeting}` including `share_url` |

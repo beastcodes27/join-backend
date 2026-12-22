@@ -24,7 +24,6 @@ The Nginx template variables are:
 |---|---|
 | `MEETING_DOMAIN` | Meeting app hostname, no scheme |
 | `LIVEKIT_DOMAIN` | Browser-reachable LiveKit WSS hostname |
-| `FIREBASE_AUTH_DOMAIN` | Exact Firebase authDomain allowed in the CSP |
 | `TLS_CERT_PATH`, `TLS_KEY_PATH` | Absolute Nginx certificate/key paths |
 | `TURN_DOMAIN` | Public TURN hostname |
 | `TURN_CERT_PATH`, `TURN_KEY_PATH` | TURN certificate/private-key paths readable by LiveKit |
@@ -33,10 +32,10 @@ The Nginx template variables are:
 Load variables from an untracked, permission-restricted environment file, then render Nginx with an **explicit** substitution list so Nginx variables survive:
 
 ```sh
-envsubst '${MEETING_DOMAIN} ${LIVEKIT_DOMAIN} ${FIREBASE_AUTH_DOMAIN} ${TLS_CERT_PATH} ${TLS_KEY_PATH}' < deploy/nginx.conf.template > /tmp/join-nginx.conf
+envsubst '${MEETING_DOMAIN} ${LIVEKIT_DOMAIN} ${TLS_CERT_PATH} ${TLS_KEY_PATH}' < deploy/nginx.conf.template > /tmp/join-nginx.conf
 ```
 
-Review the rendered non-secret Nginx config, install it under `/etc/nginx/sites-available`, enable it, run `nginx -t`, then reload. Adapt the FPM socket and checkout paths if your host differs. The template routes `/api`, `/sanctum`, and `/up` to Laravel and SPA routes to React. It includes HTTPS redirect, HSTS, no-referrer, frame restrictions, media permissions, and a Firebase/LiveKit CSP; test Google popups and screen sharing with the deployed headers. Do not enable an unconditional same-origin COOP header that breaks OAuth popups. Add a health monitor for `/up`; independently probe database/Redis/Firebase/LiveKit, since framework health alone does not prove those work.
+Review the rendered non-secret Nginx config, install it under `/etc/nginx/sites-available`, enable it, run `nginx -t`, then reload. Adapt the FPM socket and checkout paths if your host differs. The template routes `/api`, `/sanctum`, and `/up` to Laravel and SPA routes to React. It includes HTTPS redirect, HSTS, a strict-origin-when-cross-origin referrer policy (Google Identity Services needs the origin), frame restrictions, media permissions, and a Google Identity Services/LiveKit CSP; test Google sign-in and screen sharing with the deployed headers. Do not enable an unconditional same-origin COOP header that breaks OAuth popups. Add a health monitor for `/up`; independently probe database/Redis/Firebase/LiveKit, since framework health alone does not prove those work.
 
 ## LiveKit and network
 

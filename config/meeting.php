@@ -20,4 +20,9 @@ return [
     'firebase_web_api_key' => env('FIREBASE_WEB_API_KEY'),
     'firebase_local_token_lookup' => env('FIREBASE_LOCAL_TOKEN_LOOKUP', false),
     'firebase_web_lookup' => env('FIREBASE_WEB_LOOKUP', false),
+    // The OAuth web client in the Firebase project. The secret is only needed for the app's sign-in.
+    'google_client_id' => env('GOOGLE_CLIENT_ID'),
+    'google_client_secret' => env('GOOGLE_CLIENT_SECRET'),
+    // Return addresses the app may ask to come back to: its own scheme, and Expo Go during development.
+    'google_app_redirects' => array_map('trim', explode(',', (string) env('GOOGLE_APP_REDIRECTS', 'joinmeeting://,exp://'))),
 ];
