@@ -27,7 +27,12 @@ services:
         log_level: info
         rtc:
           tcp_port: 7881
-          udp_port: 7882
+          # A UDP range, not the single muxed udp_port: the mux binds only to the IPs that exist
+          # when the server starts. On boot (restart: unless-stopped) that runs before DHCP gives
+          # the LAN interface an address, so LAN guests got no UDP path and fell back to TCP 7881,
+          # which delays camera and screen video. Range ports are opened per connection on current IPs.
+          port_range_start: 50000
+          port_range_end: 50200
           use_external_ip: false
           # Discover host interfaces as well as loopback; do not map every ICE candidate to localhost.
           enable_loopback_candidate: true
